@@ -1,0 +1,16 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ClipboardHistory", "ClipboardHistory.csproj", "{8D54CF8E-2C65-468F-B726-B7F4D1F2486F}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{8D54CF8E-2C65-468F-B726-B7F4D1F2486F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8D54CF8E-2C65-468F-B726-B7F4D1F2486F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8D54CF8E-2C65-468F-B726-B7F4D1F2486F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8D54CF8E-2C65-468F-B726-B7F4D1F2486F}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal
