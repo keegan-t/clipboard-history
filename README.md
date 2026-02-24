@@ -1,4 +1,4 @@
-# Clipboard History
+# <img src="Resources/Icons/app.ico" width="40" align="center" alt="Clipboard History icon"> Clipboard History
 
 A lightweight Windows clipboard manager built with C# WPF. Keeps a searchable history of all text and image copies, and runs silently in the system tray.
 
@@ -11,18 +11,23 @@ A lightweight Windows clipboard manager built with C# WPF. Keeps a searchable hi
 ### Clipboard History
 Automatically captures any text or images you copy. Entries are stored locally in a SQLite database and persist across reboots.
 
-- Track which app each item was copied from
+- Displays the source application and timestamp for each entry
+- Automatically detects and previews CSS/hex colors
+- Shows dimensions for copied images
+- Search history by keyword
 - Pin important entries to their own section
 - Configure history limits for text and images
+- Delete individual entries
 
 ### Quick Pick - `Ctrl+Alt+V`
 A fast popup that appears near your cursor for instant access to recent clipboard entries.
 
 ![Quick Pick](Screenshots/quick-pick.png)
 
+- Use arrow keys or mouse to navigate entries
+- Type to filter entries by content
 - **Enter** - paste directly into your active application
 - **Shift+Enter** - copy to clipboard only
-- Type to filter entries by content
 
 ### Quick Calculator - `Ctrl+Alt+C`
 A minimal expression calculator that pops up near your cursor.
@@ -30,20 +35,31 @@ A minimal expression calculator that pops up near your cursor.
 ![Quick Calc](Screenshots/quick-calc.png)
 
 - Standard math: `(100 - 32) * 5 / 9`
-- Powers: `2^10`
 - Trig and math functions: `sin(pi/2)`, `sqrt(144)`, `abs(-5)`
 - Constants: `pi`, `e`
 - Auto-completes missing brackets: `1 + 2) * 3)` → `((1 + 2) * 3)`
 - Time arithmetic: `1:30:00 - 45:00` → `45:00`
-- **Enter** - paste result · **Shift+Enter** - copy only
+- **Enter** - paste result
+- **Shift+Enter** - copy only
+- **Down Arrow** - use result as next input
 
 ---
 
 ## Installation
 
-Download the latest `ClipboardHistory.exe` from the [Releases](../../releases) page and run it - no installer required. The app will appear in your system tray.
+Download the latest `ClipboardHistory.exe` from the [Releases](../../releases) page.
 
-To have it start automatically with Windows, open Settings from the tray icon and enable **Launch on startup**.
+Before running it, move the exe to a permanent location - for example:
+
+```
+%LOCALAPPDATA%\Programs\ClipboardHistory\ClipboardHistory.exe
+```
+
+This matters if you plan to enable **Launch on startup**: the app registers its current path in the Windows registry, so moving the exe afterwards will break auto-start.
+
+Once it's in place, run it - no installer required. The app will appear in your system tray.
+
+> **Note:** Windows may show a SmartScreen warning since the app isn't code-signed. Click "More info" → "Run anyway" to proceed.
 
 ---
 
@@ -67,6 +83,11 @@ Right-click the tray icon → **Settings** to configure:
 - **Quick pick count** - number of entries shown in the Ctrl+Alt+V popup
 - **Launch on startup** - run automatically when you log into Windows
 - **Clear all history** - permanently wipe all stored entries
+
+## Other
+
+- Copy toast - a brief notification appears in the bottom-right corner whenever something is copied
+- System tray icon - the app minimizes to tray instead of closing. Right click > Quit to full exit the app
 
 ---
 
