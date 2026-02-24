@@ -153,7 +153,7 @@ public class ClipboardMonitorService : IDisposable
             NativeMethods.GetWindowThreadProcessId(hwnd, out uint pid);
             if (pid == 0) return null;
 
-            var process = Process.GetProcessById((int)pid);
+            using var process = Process.GetProcessById((int)pid);
 
             // MainModule can throw Win32Exception (e.g. 32/64-bit mismatch) - keep ProcessName as fallback
             try
