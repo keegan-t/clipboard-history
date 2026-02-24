@@ -13,6 +13,7 @@ public partial class QuickPickViewModel : ObservableObject
     private readonly ClipboardStorageService _storage;
     private readonly ClipboardMonitorService _monitor;
     private readonly AppSettings _settings;
+    private readonly ImageStorageService _imageStorage;
     private List<ClipboardEntry> _allEntries = [];
 
     [ObservableProperty] private ObservableCollection<ClipboardEntry> _entries = [];
@@ -27,11 +28,12 @@ public partial class QuickPickViewModel : ObservableObject
     // Set by the window before executing a selection so the VM can suppress the toast
     public bool IsPaste { get; set; }
 
-    public QuickPickViewModel(ClipboardStorageService storage, ClipboardMonitorService monitor, AppSettings settings)
+    public QuickPickViewModel(ClipboardStorageService storage, ClipboardMonitorService monitor, AppSettings settings, ImageStorageService imageStorage)
     {
         _storage = storage;
         _monitor = monitor;
         _settings = settings;
+        _imageStorage = imageStorage;
         _ = LoadRecentAsync();
     }
 
@@ -100,7 +102,7 @@ public partial class QuickPickViewModel : ObservableObject
             Clipboard.SetText(target.TextContent);
         else if (target.IsImage && target.ImagePath != null)
         {
-            var bmp = new ImageStorageService().LoadImage(target.ImagePath);
+            var bmp = _imageStorage.LoadImage(target.ImagePath);
             if (bmp != null) Clipboard.SetImage(bmp);
         }
 

@@ -11,6 +11,7 @@ public partial class MainViewModel : ObservableObject
 {
     private readonly ClipboardStorageService _storage;
     private readonly ClipboardMonitorService _monitor;
+    private readonly ImageStorageService _imageStorage;
     private const int MaxDisplayEntries = 100;
     private List<ClipboardEntry> _allEntries = [];
 
@@ -28,10 +29,11 @@ public partial class MainViewModel : ObservableObject
 
     public event EventHandler<ClipboardEntry>? EntryCopied;
 
-    public MainViewModel(ClipboardStorageService storage, ClipboardMonitorService monitor)
+    public MainViewModel(ClipboardStorageService storage, ClipboardMonitorService monitor, ImageStorageService imageStorage)
     {
         _storage = storage;
         _monitor = monitor;
+        _imageStorage = imageStorage;
         _monitor.EntryAdded += OnEntryAdded;
         _ = LoadEntriesAsync();
     }
@@ -162,7 +164,7 @@ public partial class MainViewModel : ObservableObject
             Clipboard.SetText(entry.TextContent);
         else if (entry.IsImage && entry.ImagePath != null)
         {
-            var bmp = new ImageStorageService().LoadImage(entry.ImagePath);
+            var bmp = _imageStorage.LoadImage(entry.ImagePath);
             if (bmp != null) Clipboard.SetImage(bmp);
         }
 

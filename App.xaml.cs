@@ -84,7 +84,7 @@ public partial class App
         _hotkeyService = new HotkeyService();
 
         // 5. Create and show main window
-        var mainVm = new MainViewModel(_storageService, _clipboardMonitor);
+        var mainVm = new MainViewModel(_storageService, _clipboardMonitor, _imageStorage);
         mainVm.EntryCopied += (_, entry) => ShowCopiedToast(entry);
         var mainWindow = new MainWindow { DataContext = mainVm };
         MainWindow = mainWindow;
@@ -195,7 +195,7 @@ public partial class App
 
         NativeMethods.GetCursorPos(out var screenPt);
 
-        var vm = new QuickPickViewModel(_storageService, _clipboardMonitor, _settings);
+        var vm = new QuickPickViewModel(_storageService, _clipboardMonitor, _settings, _imageStorage);
         vm.EntryCopied += (_, entry) => ShowCopiedToast(entry);
         _quickPickWindow = new QuickPickWindow { DataContext = vm, Opacity = 0 };
         _quickPickWindow.Closed += (_, _) => _quickPickWindow = null;
