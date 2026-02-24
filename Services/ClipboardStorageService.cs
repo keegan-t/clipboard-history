@@ -102,10 +102,11 @@ public class ClipboardStorageService
 
     public async Task<List<ClipboardEntry>> SearchAsync(string query, int maxResults = 100)
     {
+        var pattern = $"%{EscapeLike(query)}%";
         using var db = new AppDbContext();
         return await db.Entries
-            .Where(e => (e.TextContent != null && EF.Functions.Like(e.TextContent, $"%{query}%")) ||
-                        (e.SourceApp != null && EF.Functions.Like(e.SourceApp, $"%{query}%")))
+            .Where(e => (e.TextContent != null && EF.Functions.Like(e.TextContent, pattern, "\\")) ||
+                        (e.SourceApp != null && EF.Functions.Like(e.SourceApp, pattern, "\\")))
             .OrderByDescending(e => e.CreatedAt)
             .Take(maxResults)
             .ToListAsync();
@@ -122,11 +123,12 @@ public class ClipboardStorageService
 
     public async Task<List<ClipboardEntry>> SearchPinnedAsync(string query, int maxResults = 100)
     {
+        var pattern = $"%{EscapeLike(query)}%";
         using var db = new AppDbContext();
         return await db.Entries
             .Where(e => e.IsPinned &&
-                        ((e.TextContent != null && EF.Functions.Like(e.TextContent, $"%{query}%")) ||
-                         (e.SourceApp != null && EF.Functions.Like(e.SourceApp, $"%{query}%"))))
+                        ((e.TextContent != null && EF.Functions.Like(e.TextContent, pattern, "\\")) ||
+                         (e.SourceApp != null && EF.Functions.Like(e.SourceApp, pattern, "\\"))))
             .OrderByDescending(e => e.CreatedAt)
             .Take(maxResults)
             .ToListAsync();
@@ -167,6 +169,9 @@ public class ClipboardStorageService
         db.Entries.RemoveRange(entries);
         await db.SaveChangesAsync();
     }
+
+    private static string EscapeLike(string query) =>
+        query.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
 
     private static string ComputeImageHash(BitmapSource bitmap)
     {
