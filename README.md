@@ -2,7 +2,7 @@
 
 A lightweight Windows clipboard manager built with C# WPF. Keeps a searchable history of all text and image copies, and runs silently in the system tray.
 
-![Main Window](Screenshots/main-window.png)
+<img src="Screenshots/main-window.png" width="400" alt="Main Window">
 
 ---
 
@@ -22,7 +22,7 @@ Automatically captures any text or images you copy. Entries are stored locally i
 ### Quick Pick - `Ctrl+Alt+V`
 A fast popup that appears near your cursor for instant access to recent clipboard entries.
 
-![Quick Pick](Screenshots/quick-pick.png)
+<img src="Screenshots/quick-pick.png" width="333" alt="Quick Pick">
 
 - Use arrow keys or mouse to navigate entries
 - Type to filter entries by content
@@ -32,7 +32,7 @@ A fast popup that appears near your cursor for instant access to recent clipboar
 ### Quick Calculator - `Ctrl+Alt+C`
 A minimal expression calculator that pops up near your cursor.
 
-![Quick Calc](Screenshots/quick-calc.png)
+<img src="Screenshots/quick-calc.png" width="320" alt="Quick Calc">
 
 - Standard math: `(100 - 32) * 5 / 9`
 - Trig and math functions: `sin(pi/2)`, `sqrt(144)`, `abs(-5)`
