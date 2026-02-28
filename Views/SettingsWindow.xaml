@@ -115,6 +115,64 @@
         <!-- Separator -->
         <Separator Margin="0,0,0,20" />
 
+        <!-- ===== Notifications ===== -->
+        <TextBlock Text="NOTIFICATIONS"
+                   FontSize="12" FontWeight="Bold"
+                   Foreground="{StaticResource TextMutedBrush}"
+                   Margin="0,0,0,12"
+                   Opacity="0.7" />
+
+        <Grid Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0">
+                <TextBlock Text="Text toast"
+                           Foreground="{StaticResource TextPrimaryBrush}" FontSize="13" />
+                <TextBlock Text="Show notification when text is copied"
+                           Foreground="{StaticResource TextMutedBrush}" FontSize="11" Margin="0,2,0,0" />
+            </StackPanel>
+            <CheckBox Grid.Column="1"
+                      IsChecked="{Binding ShowTextToast}"
+                      VerticalAlignment="Center" />
+        </Grid>
+
+        <Grid Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0">
+                <TextBlock Text="Color toast"
+                           Foreground="{StaticResource TextPrimaryBrush}" FontSize="13" />
+                <TextBlock Text="Show notification when a hex color is copied"
+                           Foreground="{StaticResource TextMutedBrush}" FontSize="11" Margin="0,2,0,0" />
+            </StackPanel>
+            <CheckBox Grid.Column="1"
+                      IsChecked="{Binding ShowColorToast}"
+                      VerticalAlignment="Center" />
+        </Grid>
+
+        <Grid Margin="0,0,0,24">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0">
+                <TextBlock Text="Image toast"
+                           Foreground="{StaticResource TextPrimaryBrush}" FontSize="13" />
+                <TextBlock Text="Show notification when an image is copied"
+                           Foreground="{StaticResource TextMutedBrush}" FontSize="11" Margin="0,2,0,0" />
+            </StackPanel>
+            <CheckBox Grid.Column="1"
+                      IsChecked="{Binding ShowImageToast}"
+                      VerticalAlignment="Center" />
+        </Grid>
+
+        <!-- Separator -->
+        <Separator Margin="0,0,0,20" />
+
         <!-- ===== Data ===== -->
         <TextBlock Text="DATA"
                    FontSize="12" FontWeight="Bold"

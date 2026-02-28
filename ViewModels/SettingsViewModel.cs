@@ -17,6 +17,9 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private int _maxImageEntries;
     [ObservableProperty] private int _quickPickCount;
     [ObservableProperty] private bool _launchOnStartup;
+    [ObservableProperty] private bool _showTextToast;
+    [ObservableProperty] private bool _showColorToast;
+    [ObservableProperty] private bool _showImageToast;
 
     public event EventHandler? RequestClose;
     public event EventHandler? HistoryCleared;
@@ -31,6 +34,9 @@ public partial class SettingsViewModel : ObservableObject
         MaxImageEntries = settings.MaxImageEntries;
         QuickPickCount = settings.QuickPickCount;
         LaunchOnStartup = GetStartupEnabled();
+        ShowTextToast = settings.ShowTextToast;
+        ShowColorToast = settings.ShowColorToast;
+        ShowImageToast = settings.ShowImageToast;
     }
 
     [RelayCommand]
@@ -40,6 +46,9 @@ public partial class SettingsViewModel : ObservableObject
         _settings.MaxTextEntries = MaxTextEntries;
         _settings.MaxImageEntries = MaxImageEntries;
         _settings.QuickPickCount = QuickPickCount;
+        _settings.ShowTextToast = ShowTextToast;
+        _settings.ShowColorToast = ShowColorToast;
+        _settings.ShowImageToast = ShowImageToast;
         _settingsService.Save(_settings);
         _storageService.UpdateSettings(_settings);
         SetStartupEnabled(LaunchOnStartup);

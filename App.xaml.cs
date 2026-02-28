@@ -275,6 +275,10 @@ public partial class App
 
     private void ShowCopiedToast(ClipboardEntry entry)
     {
+        if (entry.IsImage && !_settings.ShowImageToast) return;
+        if (entry.IsText && entry.ColorHex != null && !_settings.ShowColorToast) return;
+        if (entry.IsText && entry.ColorHex == null && !_settings.ShowTextToast) return;
+
         _toastWindow?.Close();
         _toastWindow = new ToastWindow(entry);
         _toastWindow.Closed += (_, _) => _toastWindow = null;
