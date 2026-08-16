@@ -6,12 +6,14 @@ namespace ClipboardHistory.Data;
 /// <summary>Adds columns that EnsureCreated() misses on databases made before they existed.</summary>
 internal static class SchemaUpdater
 {
+    // Written out in full rather than built from column names, so nothing is ever
+    // interpolated into a SQL string.
     private static readonly string[] ColumnsAddedAfterInitialSchema =
     [
-        "ImageWidth INTEGER NOT NULL DEFAULT 0",
-        "ImageHeight INTEGER NOT NULL DEFAULT 0",
-        "IsPinned INTEGER NOT NULL DEFAULT 0",
-        "ImageHash TEXT"
+        "ALTER TABLE Entries ADD COLUMN ImageWidth INTEGER NOT NULL DEFAULT 0",
+        "ALTER TABLE Entries ADD COLUMN ImageHeight INTEGER NOT NULL DEFAULT 0",
+        "ALTER TABLE Entries ADD COLUMN IsPinned INTEGER NOT NULL DEFAULT 0",
+        "ALTER TABLE Entries ADD COLUMN ImageHash TEXT"
     ];
 
     public static void Apply()
@@ -19,11 +21,11 @@ internal static class SchemaUpdater
         using var db = new AppDbContext();
         db.Database.EnsureCreated();
 
-        foreach (var column in ColumnsAddedAfterInitialSchema)
+        foreach (var statement in ColumnsAddedAfterInitialSchema)
         {
             try
             {
-                db.Database.ExecuteSqlRaw($"ALTER TABLE Entries ADD COLUMN {column}");
+                db.Database.ExecuteSqlRaw(statement);
             }
             catch (SqliteException)
             {
