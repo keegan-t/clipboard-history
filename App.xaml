@@ -14,6 +14,7 @@
             <helpers:BitmapSourceConverter x:Key="GlobalImageConverter" DecodeHeight="80" />
             <helpers:TruncateConverter x:Key="GlobalTruncate" MaxLength="50" />
             <helpers:NullToCollapsedConverter x:Key="NullToCollapsed" />
+            <helpers:HexToBrushConverter x:Key="HexToBrush" />
             <BooleanToVisibilityConverter x:Key="BoolToVis" />
         </ResourceDictionary>
     </Application.Resources>

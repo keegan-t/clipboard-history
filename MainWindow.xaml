@@ -120,10 +120,6 @@
         </Border>
 
         <!-- ===== Entry list ===== -->
-        <!--
-            ContextMenu fix: ContextMenu is a popup outside the visual tree.
-            We store the MainViewModel in ListBoxItem.Tag and navigate via PlacementTarget.Tag.
-        -->
         <ListBox x:Name="HistoryList"
                  Grid.Row="3"
                  ItemsSource="{Binding Entries}"
@@ -186,7 +182,7 @@
                                 <Border Grid.Column="0"
                                         Width="18" Height="18" CornerRadius="3"
                                         Margin="0,0,8,0" VerticalAlignment="Center"
-                                        Background="{Binding ColorBrush}"
+                                        Background="{Binding ColorHex, Converter={StaticResource HexToBrush}}"
                                         BorderBrush="{StaticResource BorderBrush}"
                                         BorderThickness="1"
                                         Visibility="{Binding ColorHex, Converter={StaticResource NullToCollapsed}}" />

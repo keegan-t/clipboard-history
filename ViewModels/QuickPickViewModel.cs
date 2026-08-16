@@ -8,12 +8,14 @@ using ClipboardHistory.Services;
 
 namespace ClipboardHistory.ViewModels;
 
-public partial class QuickPickViewModel : ObservableObject
+public partial class QuickPickViewModel : ObservableObject, IPopupViewModel
 {
     private readonly ClipboardStorageService _storage;
     private readonly ClipboardMonitorService _monitor;
     private readonly AppSettings _settings;
     private readonly ImageStorageService _imageStorage;
+
+    private const int SearchResultLimit = 50;
     private List<ClipboardEntry> _allEntries = [];
 
     [ObservableProperty] private ObservableCollection<ClipboardEntry> _entries = [];
@@ -42,33 +44,27 @@ public partial class QuickPickViewModel : ObservableObject
     private async Task LoadRecentAsync()
     {
         _allEntries = await _storage.GetRecentAsync(_settings.QuickPickCount);
-        Entries = new ObservableCollection<ClipboardEntry>(_allEntries);
-        SelectedEntry = Entries.FirstOrDefault();
+        Show(_allEntries);
     }
 
     private async Task LoadPinnedAsync()
     {
         _allEntries = await _storage.GetPinnedAsync();
-        Entries = new ObservableCollection<ClipboardEntry>(_allEntries);
-        SelectedEntry = Entries.FirstOrDefault();
+        Show(_allEntries);
     }
 
     private async Task ApplyFilterAsync()
     {
-        if (string.IsNullOrWhiteSpace(SearchText))
-        {
-            Entries = new ObservableCollection<ClipboardEntry>(_allEntries);
-            SelectedEntry = Entries.FirstOrDefault();
-            return;
-        }
+        // An empty box falls back to the unfiltered list already in memory.
+        Show(string.IsNullOrWhiteSpace(SearchText)
+            ? _allEntries
+            : await _storage.SearchAsync(SearchText, pinnedOnly: IsPinnedTab, maxResults: SearchResultLimit));
+    }
 
-        List<ClipboardEntry> results;
-        if (IsRecentTab)
-            results = await _storage.SearchAsync(SearchText, maxResults: 50);
-        else
-            results = await _storage.SearchPinnedAsync(SearchText, maxResults: 50);
-
-        Entries = new ObservableCollection<ClipboardEntry>(results);
+    /// <summary>Replaces the visible list and selects the top item, ready for Enter.</summary>
+    private void Show(List<ClipboardEntry> entries)
+    {
+        Entries = new ObservableCollection<ClipboardEntry>(entries);
         SelectedEntry = Entries.FirstOrDefault();
     }
 

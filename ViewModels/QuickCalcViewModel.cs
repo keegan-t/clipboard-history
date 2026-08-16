@@ -7,7 +7,7 @@ using ClipboardHistory.Services;
 
 namespace ClipboardHistory.ViewModels;
 
-public partial class QuickCalcViewModel : ObservableObject
+public partial class QuickCalcViewModel : ObservableObject, IPopupViewModel
 {
     private readonly ClipboardMonitorService _monitor;
     private static readonly CalculationEngine _engine = new();
@@ -15,9 +15,6 @@ public partial class QuickCalcViewModel : ObservableObject
     [ObservableProperty] private string _expression = string.Empty;
     [ObservableProperty] private string _result = string.Empty;
     [ObservableProperty] private bool _hasError;
-
-    // Set by the window before Confirm so the VM knows whether to suppress the copy toast
-    public bool IsPaste { get; set; }
 
     public event EventHandler? RequestClose;
 
@@ -54,8 +51,6 @@ public partial class QuickCalcViewModel : ObservableObject
         }
     }
 
-    // ── Time arithmetic ─────────────────────────────────────────────────────────
-
     // Matches H:MM:SS (group 1-3) or M:SS (group 4-5)
     private static readonly Regex _timeRegex =
         new(@"\b(\d+):(\d{2}):(\d{2})\b|\b(\d+):(\d{2})\b", RegexOptions.Compiled);
@@ -86,8 +81,6 @@ public partial class QuickCalcViewModel : ObservableObject
         return negative ? $"-{time}" : time;
     }
 
-    // ── Bracket balancing ────────────────────────────────────────────────────────
-
     private static string BalanceBrackets(string expr)
     {
         int needOpen = 0;
@@ -106,8 +99,6 @@ public partial class QuickCalcViewModel : ObservableObject
         if (needOpen == 0 && depth == 0) return expr;
         return new string('(', needOpen) + expr + new string(')', depth);
     }
-
-    // ── Number formatting ────────────────────────────────────────────────────────
 
     private static string FormatResult(double d)
     {

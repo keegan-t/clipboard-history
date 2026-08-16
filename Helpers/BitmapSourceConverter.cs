@@ -5,9 +5,7 @@ using System.Windows.Media.Imaging;
 
 namespace ClipboardHistory.Helpers;
 
-/// <summary>
-/// Converts an ImagePath string to a BitmapSource thumbnail for display in list items.
-/// </summary>
+/// <summary>Loads an image path into a small bitmap for list thumbnails.</summary>
 [ValueConversion(typeof(string), typeof(BitmapSource))]
 public class BitmapSourceConverter : IValueConverter
 {

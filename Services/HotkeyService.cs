@@ -3,58 +3,64 @@ using ClipboardHistory.Helpers;
 
 namespace ClipboardHistory.Services;
 
+/// <summary>Registers system-wide hotkeys and routes them through one hidden message window.</summary>
 public class HotkeyService : IDisposable
 {
-    private HwndSource? _hwndSource;
-    private bool _registered;
-    private int _id;
+    private readonly Dictionary<int, Action> _handlers = [];
+    private HwndSource? _messageWindow;
+    private int _nextId = 1;
 
-    public event EventHandler? HotkeyPressed;
-
-    public bool Register(uint modifiers, uint virtualKey, int id = NativeMethods.HOTKEY_ID)
+    /// <returns>False if another application already owns the combination.</returns>
+    public bool Register(uint modifiers, uint virtualKey, Action onPressed)
     {
-        _id = id;
-        var parameters = new HwndSourceParameters("HotkeyHelper")
-        {
-            Width = 0,
-            Height = 0,
-            WindowStyle = unchecked((int)0x80000000) // WS_POPUP
-        };
-        _hwndSource = new HwndSource(parameters);
-        _hwndSource.AddHook(WndProc);
+        _messageWindow ??= CreateMessageWindow();
 
-        _registered = NativeMethods.RegisterHotKey(
-            _hwndSource.Handle,
-            _id,
-            modifiers,
-            virtualKey);
+        int id = _nextId++;
+        if (!NativeMethods.RegisterHotKey(_messageWindow.Handle, id, modifiers, virtualKey))
+            return false;
 
-        return _registered;
+        _handlers[id] = onPressed;
+        return true;
     }
 
-    public void Unregister()
+    public void UnregisterAll()
     {
-        if (_hwndSource != null && _registered)
-        {
-            NativeMethods.UnregisterHotKey(_hwndSource.Handle, _id);
-            _registered = false;
-        }
-    }
+        if (_messageWindow == null) return;
 
-    private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
-    {
-        if (msg == NativeMethods.WM_HOTKEY && wParam.ToInt32() == _id)
-        {
-            HotkeyPressed?.Invoke(this, EventArgs.Empty);
-            handled = true;
-        }
+        foreach (var id in _handlers.Keys)
+            NativeMethods.UnregisterHotKey(_messageWindow.Handle, id);
 
-        return IntPtr.Zero;
+        _handlers.Clear();
     }
 
     public void Dispose()
     {
-        Unregister();
-        _hwndSource?.Dispose();
+        UnregisterAll();
+        _messageWindow?.Dispose();
+        _messageWindow = null;
+    }
+
+    private HwndSource CreateMessageWindow()
+    {
+        var source = new HwndSource(new HwndSourceParameters("HotkeyHelper")
+        {
+            Width = 0,
+            Height = 0,
+            WindowStyle = unchecked((int)0x80000000) // WS_POPUP
+        });
+        source.AddHook(WndProc);
+        return source;
+    }
+
+    private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        // wParam is the id we passed to RegisterHotKey.
+        if (msg == NativeMethods.WM_HOTKEY && _handlers.TryGetValue(wParam.ToInt32(), out var onPressed))
+        {
+            onPressed();
+            handled = true;
+        }
+
+        return IntPtr.Zero;
     }
 }

@@ -38,7 +38,7 @@
                     Visibility="{Binding ColorHex, Converter={StaticResource NullToCollapsed}}"
                     Width="40" Height="40" CornerRadius="7"
                     Margin="0,0,12,0" VerticalAlignment="Center"
-                    Background="{Binding ColorBrush}"
+                    Background="{Binding ColorHex, Converter={StaticResource HexToBrush}}"
                     BorderBrush="{StaticResource BorderBrush}"
                     BorderThickness="1" />
 

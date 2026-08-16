@@ -1,3 +1,6 @@
+using System.IO;
+using System.Security.Cryptography;
+using System.Text;
 using System.Windows.Media.Imaging;
 using ClipboardHistory.Data;
 using ClipboardHistory.Models;
@@ -8,15 +11,15 @@ namespace ClipboardHistory.Services;
 public class ClipboardStorageService
 {
     private readonly ImageStorageService _imageStorage;
-    private AppSettings _settings;
+
+    // SettingsWindow edits this object in place, so new limits land here with no extra wiring.
+    private readonly AppSettings _settings;
 
     public ClipboardStorageService(AppSettings settings, ImageStorageService imageStorage)
     {
         _settings = settings;
         _imageStorage = imageStorage;
     }
-
-    public void UpdateSettings(AppSettings settings) => _settings = settings;
 
     /// <returns>The saved entry, or null if skipped (e.g. duplicate).</returns>
     public async Task<ClipboardEntry?> AddTextEntryAsync(string text, string? sourceApp)
@@ -38,11 +41,11 @@ public class ClipboardStorageService
             TextContent = text,
             SourceApp = sourceApp,
             CreatedAt = DateTime.UtcNow,
-            SizeBytes = System.Text.Encoding.UTF8.GetByteCount(text)
+            SizeBytes = Encoding.UTF8.GetByteCount(text)
         };
         db.Entries.Add(entry);
         await db.SaveChangesAsync();
-        await EnforceTextLimitAsync(_settings.MaxTextEntries);
+        await EnforceLimitAsync(ClipboardEntryType.Text, _settings.MaxTextEntries);
         return entry;
     }
 
@@ -62,7 +65,7 @@ public class ClipboardStorageService
             return null;
 
         var path = _imageStorage.SaveImage(bitmap);
-        var fileInfo = new System.IO.FileInfo(path);
+        var fileInfo = new FileInfo(path);
         long sizeBytes = fileInfo.Exists ? fileInfo.Length : 0;
 
         var entry = new ClipboardEntry
@@ -78,7 +81,7 @@ public class ClipboardStorageService
         };
         db.Entries.Add(entry);
         await db.SaveChangesAsync();
-        await EnforceImageLimitAsync(_settings.MaxImageEntries);
+        await EnforceLimitAsync(ClipboardEntryType.Image, _settings.MaxImageEntries);
         return entry;
     }
 
@@ -91,27 +94,6 @@ public class ClipboardStorageService
             .ToListAsync();
     }
 
-    public async Task<List<ClipboardEntry>> GetAllAsync(int maxDisplay = 100)
-    {
-        using var db = new AppDbContext();
-        return await db.Entries
-            .OrderByDescending(e => e.CreatedAt)
-            .Take(maxDisplay)
-            .ToListAsync();
-    }
-
-    public async Task<List<ClipboardEntry>> SearchAsync(string query, int maxResults = 100)
-    {
-        var pattern = $"%{EscapeLike(query)}%";
-        using var db = new AppDbContext();
-        return await db.Entries
-            .Where(e => (e.TextContent != null && EF.Functions.Like(e.TextContent, pattern, "\\")) ||
-                        (e.SourceApp != null && EF.Functions.Like(e.SourceApp, pattern, "\\")))
-            .OrderByDescending(e => e.CreatedAt)
-            .Take(maxResults)
-            .ToListAsync();
-    }
-
     public async Task<List<ClipboardEntry>> GetPinnedAsync()
     {
         using var db = new AppDbContext();
@@ -121,14 +103,19 @@ public class ClipboardStorageService
             .ToListAsync();
     }
 
-    public async Task<List<ClipboardEntry>> SearchPinnedAsync(string query, int maxResults = 100)
+    /// <summary>Matches the query against entry text and the name of the source application.</summary>
+    public async Task<List<ClipboardEntry>> SearchAsync(string query, bool pinnedOnly = false, int maxResults = 100)
     {
         var pattern = $"%{EscapeLike(query)}%";
+
         using var db = new AppDbContext();
-        return await db.Entries
-            .Where(e => e.IsPinned &&
-                        ((e.TextContent != null && EF.Functions.Like(e.TextContent, pattern, "\\")) ||
-                         (e.SourceApp != null && EF.Functions.Like(e.SourceApp, pattern, "\\"))))
+        IQueryable<ClipboardEntry> entries = db.Entries;
+        if (pinnedOnly)
+            entries = entries.Where(e => e.IsPinned);
+
+        return await entries
+            .Where(e => (e.TextContent != null && EF.Functions.Like(e.TextContent, pattern, "\\")) ||
+                        (e.SourceApp != null && EF.Functions.Like(e.SourceApp, pattern, "\\")))
             .OrderByDescending(e => e.CreatedAt)
             .Take(maxResults)
             .ToListAsync();
@@ -149,9 +136,7 @@ public class ClipboardStorageService
         var entry = await db.Entries.FindAsync(id);
         if (entry == null) return;
 
-        if (entry.IsImage && entry.ImagePath != null)
-            _imageStorage.DeleteImage(entry.ImagePath);
-
+        DeleteImageFiles([entry]);
         db.Entries.Remove(entry);
         await db.SaveChangesAsync();
     }
@@ -160,62 +145,50 @@ public class ClipboardStorageService
     {
         using var db = new AppDbContext();
         var entries = await db.Entries.ToListAsync();
+
+        DeleteImageFiles(entries);
+        db.Entries.RemoveRange(entries);
+        await db.SaveChangesAsync();
+    }
+
+    /// <summary>Removes the PNG files behind any image entries.</summary>
+    private void DeleteImageFiles(IEnumerable<ClipboardEntry> entries)
+    {
         foreach (var entry in entries)
         {
             if (entry.IsImage && entry.ImagePath != null)
                 _imageStorage.DeleteImage(entry.ImagePath);
         }
-
-        db.Entries.RemoveRange(entries);
-        await db.SaveChangesAsync();
     }
 
     private static string EscapeLike(string query) =>
         query.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
 
+    // MD5 is only used to tell two clipboard images apart, never for anything security related.
     private static string ComputeImageHash(BitmapSource bitmap)
     {
         int stride = (bitmap.PixelWidth * bitmap.Format.BitsPerPixel + 7) / 8;
         byte[] pixels = new byte[bitmap.PixelHeight * stride];
         bitmap.CopyPixels(pixels, stride, 0);
-        return Convert.ToHexString(System.Security.Cryptography.MD5.HashData(pixels));
+        return Convert.ToHexString(MD5.HashData(pixels));
     }
 
-    private async Task EnforceTextLimitAsync(int maxEntries)
+    /// <summary>Trims the oldest unpinned entries of one type down to the limit.</summary>
+    private async Task EnforceLimitAsync(ClipboardEntryType type, int maxEntries)
     {
         using var db = new AppDbContext();
-        var count = await db.Entries.CountAsync(e => e.EntryType == ClipboardEntryType.Text && !e.IsPinned);
-        if (count <= maxEntries) return;
 
-        var toDelete = await db.Entries
-            .Where(e => e.EntryType == ClipboardEntryType.Text && !e.IsPinned)
+        var unpinned = db.Entries.Where(e => e.EntryType == type && !e.IsPinned);
+        var surplus = await unpinned.CountAsync() - maxEntries;
+        if (surplus <= 0) return;
+
+        var expired = await unpinned
             .OrderBy(e => e.CreatedAt)
-            .Take(count - maxEntries)
+            .Take(surplus)
             .ToListAsync();
 
-        db.Entries.RemoveRange(toDelete);
-        await db.SaveChangesAsync();
-    }
-
-    private async Task EnforceImageLimitAsync(int maxEntries)
-    {
-        using var db = new AppDbContext();
-        var count = await db.Entries.CountAsync(e => e.EntryType == ClipboardEntryType.Image && !e.IsPinned);
-        if (count <= maxEntries) return;
-
-        var toDelete = await db.Entries
-            .Where(e => e.EntryType == ClipboardEntryType.Image && !e.IsPinned)
-            .OrderBy(e => e.CreatedAt)
-            .Take(count - maxEntries)
-            .ToListAsync();
-
-        foreach (var entry in toDelete)
-        {
-            if (entry.ImagePath != null)
-                _imageStorage.DeleteImage(entry.ImagePath);
-        }
-
-        db.Entries.RemoveRange(toDelete);
+        DeleteImageFiles(expired);
+        db.Entries.RemoveRange(expired);
         await db.SaveChangesAsync();
     }
 }

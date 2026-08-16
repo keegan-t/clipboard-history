@@ -6,18 +6,17 @@ namespace ClipboardHistory.Services;
 
 public class SettingsService
 {
-    private static readonly string SettingsPath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "ClipboardHistory", "settings.json");
+    private static readonly JsonSerializerOptions WriteOptions = new() { WriteIndented = true };
 
+    /// <summary>Falls back to defaults when the file is missing or unreadable.</summary>
     public AppSettings Load()
     {
-        if (!File.Exists(SettingsPath))
+        if (!File.Exists(AppPaths.Settings))
             return new AppSettings();
 
         try
         {
-            var json = File.ReadAllText(SettingsPath);
+            var json = File.ReadAllText(AppPaths.Settings);
             return JsonSerializer.Deserialize<AppSettings>(json) ?? new AppSettings();
         }
         catch
@@ -27,8 +26,5 @@ public class SettingsService
     }
 
     public void Save(AppSettings settings)
-    {
-        var json = JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true });
-        File.WriteAllText(SettingsPath, json);
-    }
+        => File.WriteAllText(AppPaths.Settings, JsonSerializer.Serialize(settings, WriteOptions));
 }

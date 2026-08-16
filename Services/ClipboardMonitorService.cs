@@ -1,7 +1,9 @@
 using System.Diagnostics;
+using System.IO;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media.Imaging;
+using ClipboardHistory.Data;
 using ClipboardHistory.Helpers;
 
 namespace ClipboardHistory.Services;
@@ -12,7 +14,7 @@ public class ClipboardMonitorService : IDisposable
     private HwndSource? _hwndSource;
     private DateTime _suppressUntil = DateTime.MinValue;
 
-    public event EventHandler<ClipboardEntry_Args>? EntryAdded;
+    public event EventHandler<ClipboardEntry>? EntryAdded;
 
     public ClipboardMonitorService(ClipboardStorageService storageService)
     {
@@ -90,7 +92,7 @@ public class ClipboardMonitorService : IDisposable
                 foreach (string? file in files)
                 {
                     if (file == null) continue;
-                    var ext = System.IO.Path.GetExtension(file);
+                    var ext = Path.GetExtension(file);
                     if (!imageExtensions.Contains(ext)) continue;
 
                     try
@@ -126,7 +128,7 @@ public class ClipboardMonitorService : IDisposable
             return;
         }
 
-        Data.ClipboardEntry? newEntry = null;
+        ClipboardEntry? newEntry = null;
 
         if (image != null)
             newEntry = await _storageService.AddImageEntryAsync(image, sourceApp);
@@ -134,10 +136,7 @@ public class ClipboardMonitorService : IDisposable
             newEntry = await _storageService.AddTextEntryAsync(text, sourceApp);
 
         if (newEntry != null)
-        {
-            Application.Current.Dispatcher.Invoke(() =>
-                EntryAdded?.Invoke(this, new ClipboardEntry_Args(newEntry)));
-        }
+            Application.Current.Dispatcher.Invoke(() => EntryAdded?.Invoke(this, newEntry));
     }
 
     private static string? GetSourceAppName()
@@ -155,7 +154,7 @@ public class ClipboardMonitorService : IDisposable
 
             using var process = Process.GetProcessById((int)pid);
 
-            // MainModule can throw Win32Exception (e.g. 32/64-bit mismatch) - keep ProcessName as fallback
+            // MainModule throws on a 32/64-bit mismatch, so fall back to ProcessName.
             try
             {
                 var description = process.MainModule?.FileVersionInfo.FileDescription;
@@ -176,10 +175,4 @@ public class ClipboardMonitorService : IDisposable
     }
 
     public void Dispose() => Stop();
-}
-
-public class ClipboardEntry_Args : EventArgs
-{
-    public Data.ClipboardEntry Entry { get; }
-    public ClipboardEntry_Args(Data.ClipboardEntry entry) => Entry = entry;
 }

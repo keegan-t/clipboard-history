@@ -50,7 +50,6 @@ public partial class SettingsViewModel : ObservableObject
         _settings.ShowColorToast = ShowColorToast;
         _settings.ShowImageToast = ShowImageToast;
         _settingsService.Save(_settings);
-        _storageService.UpdateSettings(_settings);
         SetStartupEnabled(LaunchOnStartup);
         RequestClose?.Invoke(this, EventArgs.Empty);
     }
@@ -75,8 +74,6 @@ public partial class SettingsViewModel : ObservableObject
         await _storageService.ClearAllAsync();
         HistoryCleared?.Invoke(this, EventArgs.Empty);
     }
-
-    // ── Startup registry ─────────────────────────────────────────────────────
 
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string AppName = "ClipboardHistory";

@@ -24,8 +24,6 @@ internal static class NativeMethods
 
     // Global hotkey
     public const int WM_HOTKEY = 0x0312;
-    public const int HOTKEY_ID = 1;
-    public const int HOTKEY_ID_CALC = 2;
     public const uint MOD_ALT = 0x0001;
     public const uint MOD_CONTROL = 0x0002;
     public const uint VK_V = 0x56;
@@ -88,8 +86,8 @@ internal static class NativeMethods
         public INPUTUNION u;
     }
 
-    // Must include MOUSEINPUT so the union has the correct size (32 bytes on 64-bit);
-    // without it Marshal.SizeOf<INPUT>() is too small and SendInput silently returns 0.
+    // MOUSEINPUT has to be here or the union is too small (32 bytes on 64-bit) and
+    // SendInput silently returns 0.
     [StructLayout(LayoutKind.Sequential)]
     public struct MOUSEINPUT
     {

@@ -16,12 +16,12 @@ public class TruncateConverter : IValueConverter
 
         if (SingleLine)
         {
-            // Collapse every newline to ↵, then truncate
+            // Flatten every line break into one glyph, then truncate.
             var flat = text.Replace("\r\n", "↵").Replace('\r', '↵').Replace('\n', '↵');
             return flat.Length <= MaxLength ? flat : flat[..MaxLength] + "…";
         }
 
-        // Multi-line: normalize line endings, cap at MaxLines then MaxLength
+        // Normalize line endings, then cap at MaxLines and MaxLength.
         var normalized = text.Replace("\r\n", "\n").Replace('\r', '\n');
         bool truncated = false;
 

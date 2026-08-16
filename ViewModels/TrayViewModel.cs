@@ -3,9 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace ClipboardHistory.ViewModels;
 
-/// <summary>
-/// DataContext for the system tray icon and its context menu.
-/// </summary>
+/// <summary>DataContext for the tray icon and its context menu.</summary>
 public partial class TrayViewModel : ObservableObject
 {
     public event EventHandler? ShowMainWindowRequested;

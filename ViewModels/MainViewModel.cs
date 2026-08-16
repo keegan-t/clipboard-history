@@ -21,8 +21,6 @@ public partial class MainViewModel : ObservableObject
 
     [ObservableProperty] private ClipboardEntry? _selectedEntry;
 
-    [ObservableProperty] private int _totalCount;
-
     [ObservableProperty] private bool _isRecentTab = true;
 
     [ObservableProperty] private bool _isPinnedTab;
@@ -64,8 +62,7 @@ public partial class MainViewModel : ObservableObject
 
     private async Task LoadEntriesAsync()
     {
-        _allEntries = await _storage.GetAllAsync(maxDisplay: MaxDisplayEntries);
-        TotalCount = _allEntries.Count;
+        _allEntries = await _storage.GetRecentAsync(MaxDisplayEntries);
         Entries = new ObservableCollection<ClipboardEntry>(_allEntries);
     }
 
@@ -83,7 +80,7 @@ public partial class MainViewModel : ObservableObject
             if (string.IsNullOrWhiteSpace(SearchText))
                 await LoadPinnedEntriesAsync();
             else
-                Entries = new ObservableCollection<ClipboardEntry>(await _storage.SearchPinnedAsync(SearchText));
+                Entries = new ObservableCollection<ClipboardEntry>(await _storage.SearchAsync(SearchText, pinnedOnly: true));
             return;
         }
 
@@ -96,21 +93,20 @@ public partial class MainViewModel : ObservableObject
         Entries = new ObservableCollection<ClipboardEntry>(await _storage.SearchAsync(SearchText));
     }
 
-    private void OnEntryAdded(object? sender, ClipboardEntry_Args e)
+    private void OnEntryAdded(object? sender, ClipboardEntry entry)
     {
-        _allEntries.Insert(0, e.Entry);
+        _allEntries.Insert(0, entry);
         if (_allEntries.Count > MaxDisplayEntries)
             _allEntries.RemoveAt(_allEntries.Count - 1);
-        TotalCount = _allEntries.Count;
 
         if (IsRecentTab && string.IsNullOrWhiteSpace(SearchText))
         {
-            Entries.Insert(0, e.Entry);
+            Entries.Insert(0, entry);
             if (Entries.Count > MaxDisplayEntries)
                 Entries.RemoveAt(Entries.Count - 1);
         }
 
-        EntryCopied?.Invoke(this, e.Entry);
+        EntryCopied?.Invoke(this, entry);
     }
 
     [RelayCommand]
@@ -134,7 +130,6 @@ public partial class MainViewModel : ObservableObject
             await _storage.DeleteEntryAsync(entry.Id);
             _allEntries.Remove(entry);
             Entries.Remove(entry);
-            TotalCount = _allEntries.Count;
         }
     }
 
@@ -151,7 +146,6 @@ public partial class MainViewModel : ObservableObject
     {
         _allEntries.Clear();
         Entries.Clear();
-        TotalCount = 0;
     }
 
     [RelayCommand]
@@ -172,10 +166,5 @@ public partial class MainViewModel : ObservableObject
         EntryCopied?.Invoke(this, entry);
         _ = Task.Delay(1000).ContinueWith(_ =>
             Application.Current.Dispatcher.Invoke(() => entry.IsCopied = false));
-    }
-
-    public void Cleanup()
-    {
-        _monitor.EntryAdded -= OnEntryAdded;
     }
 }

@@ -3,7 +3,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
-using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using ClipboardHistory.Data;
 using ClipboardHistory.Helpers;
@@ -60,26 +59,6 @@ public partial class MainWindow
         (Application.Current as App)?.ShowSettingsWindow();
     }
 
-    // Scroll exactly one item per wheel notch
     private void HistoryList_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
-    {
-        var sv = FindVisualChild<ScrollViewer>(HistoryList);
-        if (sv == null) return;
-        e.Handled = true;
-        if (e.Delta > 0) sv.LineUp();
-        else sv.LineDown();
-    }
-
-    private static T? FindVisualChild<T>(DependencyObject parent) where T : DependencyObject
-    {
-        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
-        {
-            var child = VisualTreeHelper.GetChild(parent, i);
-            if (child is T match) return match;
-            var result = FindVisualChild<T>(child);
-            if (result != null) return result;
-        }
-
-        return null;
-    }
+        => HistoryList.ScrollOneItemPerNotch(e);
 }

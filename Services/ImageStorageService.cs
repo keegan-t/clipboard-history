@@ -5,14 +5,12 @@ namespace ClipboardHistory.Services;
 
 public class ImageStorageService
 {
-    private static readonly string ImagesFolder = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "ClipboardHistory", "Images");
-
+    /// <returns>The full path of the PNG written to the image folder.</returns>
     public string SaveImage(BitmapSource bitmap)
     {
+        // Timestamp sorts the folder by age, GUID avoids clashes within the same millisecond.
         var fileName = $"{DateTime.UtcNow:yyyyMMdd_HHmmss_fff}_{Guid.NewGuid():N}.png";
-        var fullPath = Path.Combine(ImagesFolder, fileName);
+        var fullPath = Path.Combine(AppPaths.Images, fileName);
 
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(bitmap));
