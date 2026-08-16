@@ -127,18 +127,13 @@ public partial class App
         ShowPopupAtCursor(_quickCalcWindow);
     }
 
-    /// <summary>
-    /// Handles a second hotkey press while a popup is already up.
-    /// </summary>
-    /// <remarks>
-    /// A popup that is visible but not active never took the foreground, so it receives no
-    /// key presses and Escape cannot close it. Activate() would be refused a second time for
-    /// the same reason it failed the first, so the window is thrown away and rebuilt instead.
-    /// </remarks>
-    /// <returns>True if the existing window was reused and nothing more needs doing.</returns>
+    /// <returns>True if a popup was already up and could be reused, so there is nothing to do.</returns>
     private static bool TryReuse<T>(ref T? popup) where T : PopupWindow
     {
         if (popup is not { IsVisible: true }) return false;
+
+        // A visible but inactive popup never took the foreground, so it takes no key presses
+        // and Activate() would only be refused again. Throw it away and build a fresh one.
 
         if (popup.IsActive)
         {

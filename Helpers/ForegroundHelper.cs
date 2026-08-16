@@ -5,17 +5,7 @@ namespace ClipboardHistory.Helpers;
 
 internal static class ForegroundHelper
 {
-    /// <summary>
-    /// Brings a window to the front even when Windows would refuse SetForegroundWindow.
-    /// </summary>
-    /// <remarks>
-    /// Windows only lets a process take the foreground if it received the last input event.
-    /// A hotkey pressed for real grants us that, but a hotkey synthesised by another tool
-    /// (AutoHotkey and friends) is credited to that tool instead, so Activate() gets denied
-    /// and the popup shows up without focus. Briefly attaching to the current foreground
-    /// thread's input queue makes the system treat us as the same input context, which lifts
-    /// the restriction for the one call.
-    /// </remarks>
+    /// <summary>Brings a window to the front even when Windows would refuse SetForegroundWindow.</summary>
     public static void Force(Window window)
     {
         var hwnd = new WindowInteropHelper(window).Handle;
@@ -37,10 +27,18 @@ internal static class ForegroundHelper
             return;
         }
 
+        // Only the process that received the last input event may take the foreground, which
+        // rules us out when a remapper synthesized the hotkey. Sharing its queue lifts that.
         NativeMethods.AttachThreadInput(foregroundThread, ownThread, true);
         try
         {
             NativeMethods.SetForegroundWindow(hwnd);
+            NativeMethods.BringWindowToTop(hwnd);
+
+            // These two only work on a window sharing the calling thread's input queue,
+            // which is what the attach above buys us.
+            NativeMethods.SetActiveWindow(hwnd);
+            NativeMethods.SetFocus(hwnd);
         }
         finally
         {

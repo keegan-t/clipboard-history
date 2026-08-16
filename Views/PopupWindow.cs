@@ -1,6 +1,8 @@
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Threading;
 using ClipboardHistory.Helpers;
 using ClipboardHistory.ViewModels;
 
@@ -15,7 +17,20 @@ public abstract class PopupWindow : Window
     /// <summary>Distance kept between the popup and the edge of the work area.</summary>
     internal const double EdgeGap = 4;
 
+    private static readonly TimeSpan ArmPollInterval = TimeSpan.FromMilliseconds(40);
+
+    // Gives up waiting for the keys after two seconds so a stuck modifier can't wedge us.
+    private const int MaxArmTicks = 50;
+
     private bool _isClosing;
+
+    // Activation lost before the launch keys are released is the hotkey letting go, not the
+    // user clicking away.
+    private bool _canDismiss;
+
+    private DispatcherTimer? _armTimer;
+    private int _armTicks;
+    private OutsideClickWatcher? _outsideClicks;
 
     /// <summary>Cursor position in physical pixels, set by App before the window is shown.</summary>
     internal NativeMethods.POINT ScreenCursorPt { get; set; }
@@ -41,6 +56,14 @@ public abstract class PopupWindow : Window
         Opacity = 0;
     }
 
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+
+        if (PresentationSource.FromVisual(this) is HwndSource source)
+            source.AddHook(WndProc);
+    }
+
     protected override void OnContentRendered(EventArgs e)
     {
         base.OnContentRendered(e);
@@ -56,6 +79,40 @@ public abstract class PopupWindow : Window
             vm.RequestClose += (_, _) => CloseOnce();
 
         OnPopupReady();
+        ArmDismissalOnceKeysAreReleased();
+
+        // The reliable dismissal path. Activation is only a backstop for things the mouse
+        // can't tell us about, such as Alt+Tab.
+        _outsideClicks = new OutsideClickWatcher(this, CloseOnce);
+        _outsideClicks.Start();
+    }
+
+    /// <summary>Delays dismissal until the keys that opened the popup have been let go.</summary>
+    private void ArmDismissalOnceKeysAreReleased()
+    {
+        // Releasing the hotkey shifts the foreground, which arrives as WA_INACTIVE about fifty
+        // milliseconds after opening and looks exactly like a click somewhere else.
+        _armTimer = new DispatcherTimer(DispatcherPriority.Input) { Interval = ArmPollInterval };
+        _armTimer.Tick += (_, _) =>
+        {
+            _armTicks++;
+            if (NativeMethods.AnyModifierHeld() && _armTicks < MaxArmTicks) return;
+
+            StopArmTimer();
+
+            // Reclaim the activation the key release took away, unless we still hold it.
+            if (!IsActive)
+                ForegroundHelper.Force(this);
+
+            _canDismiss = true;
+        };
+        _armTimer.Start();
+    }
+
+    private void StopArmTimer()
+    {
+        _armTimer?.Stop();
+        _armTimer = null;
     }
 
     /// <summary>Called once the popup is positioned and visible. Override to set initial focus.</summary>
@@ -63,16 +120,27 @@ public abstract class PopupWindow : Window
     {
     }
 
-    protected override void OnDeactivated(EventArgs e)
+    /// <summary>Backstop that catches dismissal by Alt+Tab, which the mouse watcher cannot see.</summary>
+    private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
-        base.OnDeactivated(e);
-        if (IsLoaded && IsVisible)
+        bool lostActivation = msg == NativeMethods.WM_ACTIVATE
+                              && (wParam.ToInt64() & 0xFFFF) == NativeMethods.WA_INACTIVE;
+
+        if (lostActivation && _canDismiss)
             CloseOnce();
+
+        return IntPtr.Zero;
     }
+
 
     protected override void OnClosed(EventArgs e)
     {
         base.OnClosed(e);
+        StopArmTimer();
+
+        _outsideClicks?.Dispose();
+        _outsideClicks = null;
+
         if (PasteAfterClose)
             _ = PasteAsync();
     }
