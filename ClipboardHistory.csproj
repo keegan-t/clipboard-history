@@ -7,6 +7,10 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <UseWPF>true</UseWPF>
         <ApplicationIcon>Resources\Icons\app.ico</ApplicationIcon>
+
+        <Version>1.1.0</Version>
+        <Product>Clipboard History</Product>
+        <Description>Clipboard history manager with quick pick and calculator popups.</Description>
     </PropertyGroup>
 
     <ItemGroup>
