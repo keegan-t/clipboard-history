@@ -1,4 +1,4 @@
-# <img src="Resources/Icons/app.ico" width="40" align="center" alt="Clipboard History icon"> Clipboard History
+# <img src="Resources/Icons/app.ico" height="40" align="top" alt=""> Clipboard History
 
 A lightweight Windows clipboard manager built with C# WPF. Keeps a searchable history of all text and image copies, and runs silently in the system tray.
 
