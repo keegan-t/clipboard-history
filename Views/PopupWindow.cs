@@ -49,6 +49,9 @@ public abstract class PopupWindow : Window
         ClampToScreen();
         Opacity = 1;
 
+        // Activate() alone gets refused when the hotkey came from a tool like AutoHotkey.
+        ForegroundHelper.Force(this);
+
         if (DataContext is IPopupViewModel vm)
             vm.RequestClose += (_, _) => CloseOnce();
 
@@ -75,7 +78,7 @@ public abstract class PopupWindow : Window
     }
 
     /// <summary>The view model and focus loss can both close the window, so ignore the second one.</summary>
-    protected void CloseOnce()
+    internal void CloseOnce()
     {
         if (_isClosing) return;
         _isClosing = true;

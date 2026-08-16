@@ -106,12 +106,7 @@ public partial class App
     {
         if (_storageService == null || _clipboardMonitor == null || _toasts == null) return;
 
-        // Guard against key-repeat firing multiple hotkey events (e.g. when remapped via AHK)
-        if (_quickPickWindow is { IsVisible: true })
-        {
-            _quickPickWindow.Activate();
-            return;
-        }
+        if (TryReuse(ref _quickPickWindow)) return;
 
         var vm = new QuickPickViewModel(_storageService, _clipboardMonitor, _settings, _imageStorage);
         vm.EntryCopied += (_, entry) => _toasts.Show(entry);
@@ -125,15 +120,35 @@ public partial class App
     {
         if (_clipboardMonitor == null) return;
 
-        if (_quickCalcWindow is { IsVisible: true })
-        {
-            _quickCalcWindow.Activate();
-            return;
-        }
+        if (TryReuse(ref _quickCalcWindow)) return;
 
         _quickCalcWindow = new QuickCalcWindow { DataContext = new QuickCalcViewModel(_clipboardMonitor) };
         _quickCalcWindow.Closed += (_, _) => _quickCalcWindow = null;
         ShowPopupAtCursor(_quickCalcWindow);
+    }
+
+    /// <summary>
+    /// Handles a second hotkey press while a popup is already up.
+    /// </summary>
+    /// <remarks>
+    /// A popup that is visible but not active never took the foreground, so it receives no
+    /// key presses and Escape cannot close it. Activate() would be refused a second time for
+    /// the same reason it failed the first, so the window is thrown away and rebuilt instead.
+    /// </remarks>
+    /// <returns>True if the existing window was reused and nothing more needs doing.</returns>
+    private static bool TryReuse<T>(ref T? popup) where T : PopupWindow
+    {
+        if (popup is not { IsVisible: true }) return false;
+
+        if (popup.IsActive)
+        {
+            popup.Activate();
+            return true;
+        }
+
+        popup.CloseOnce();
+        popup = null;
+        return false;
     }
 
     private static void ShowPopupAtCursor(PopupWindow popup)

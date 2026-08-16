@@ -15,8 +15,9 @@ public class HotkeyService : IDisposable
     {
         _messageWindow ??= CreateMessageWindow();
 
+        // MOD_NOREPEAT stops a held key firing WM_HOTKEY over and over.
         int id = _nextId++;
-        if (!NativeMethods.RegisterHotKey(_messageWindow.Handle, id, modifiers, virtualKey))
+        if (!NativeMethods.RegisterHotKey(_messageWindow.Handle, id, modifiers | NativeMethods.MOD_NOREPEAT, virtualKey))
             return false;
 
         _handlers[id] = onPressed;
