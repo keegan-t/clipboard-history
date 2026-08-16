@@ -11,13 +11,16 @@ public class HotkeyService : IDisposable
     private int _nextId = 1;
 
     /// <returns>False if another application already owns the combination.</returns>
-    public bool Register(uint modifiers, uint virtualKey, Action onPressed)
+    public bool Register(HotkeyDefinition hotkey, Action onPressed)
     {
+        if (!hotkey.IsValid) return false;
+
         _messageWindow ??= CreateMessageWindow();
 
         // MOD_NOREPEAT stops a held key firing WM_HOTKEY over and over.
         int id = _nextId++;
-        if (!NativeMethods.RegisterHotKey(_messageWindow.Handle, id, modifiers | NativeMethods.MOD_NOREPEAT, virtualKey))
+        uint modifiers = hotkey.Win32Modifiers | NativeMethods.MOD_NOREPEAT;
+        if (!NativeMethods.RegisterHotKey(_messageWindow.Handle, id, modifiers, hotkey.Win32Key))
             return false;
 
         _handlers[id] = onPressed;

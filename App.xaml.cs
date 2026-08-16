@@ -46,9 +46,19 @@ public partial class App
 #endif
 
         SetupTrayIcon();
-        RegisterHotkeys();
+        WarnAboutRejectedHotkeys(ApplyHotkeys());
 
         _clipboardMonitor.Start();
+    }
+
+    /// <summary>Says so rather than leaving the user with a shortcut that silently does nothing.</summary>
+    private void WarnAboutRejectedHotkeys(IReadOnlyList<string> rejected)
+    {
+        if (rejected.Count == 0) return;
+
+        _trayIcon?.ShowWarning(
+            "Hotkey unavailable",
+            $"{string.Join(" and ", rejected)} is already in use by another application.");
     }
 
     private void SetupTrayIcon()
@@ -62,21 +72,24 @@ public partial class App
         _trayIcon = new AppTrayIcon(trayVm);
     }
 
-    private void RegisterHotkeys()
+    /// <summary>Re-registers both hotkeys from the current settings.</summary>
+    /// <returns>The combinations Windows refused, empty when both took.</returns>
+    private IReadOnlyList<string> ApplyHotkeys()
     {
-        const uint ctrlAlt = NativeMethods.MOD_CONTROL | NativeMethods.MOD_ALT;
+        _hotkeys.UnregisterAll();
 
-        // Warn instead of leaving the user with a shortcut that silently does nothing.
-        var taken = new List<string>();
-        if (!_hotkeys.Register(ctrlAlt, NativeMethods.VK_V, ShowQuickPickWindow))
-            taken.Add("Ctrl+Alt+V (Quick Pick)");
-        if (!_hotkeys.Register(ctrlAlt, NativeMethods.VK_C, ShowQuickCalcWindow))
-            taken.Add("Ctrl+Alt+C (Quick Calc)");
+        var rejected = new List<string>();
+        Register(_settings.QuickPickHotkey, "Quick Pick", ShowQuickPickWindow, rejected);
+        Register(_settings.QuickCalcHotkey, "Quick Calc", ShowQuickCalcWindow, rejected);
+        return rejected;
+    }
 
-        if (taken.Count > 0)
-            _trayIcon?.ShowWarning(
-                "Hotkey unavailable",
-                $"{string.Join(" and ", taken)} is already in use by another application.");
+    private void Register(string text, string label, Action onPressed, List<string> rejected)
+    {
+        if (HotkeyDefinition.TryParse(text, out var hotkey) && _hotkeys.Register(hotkey, onPressed))
+            return;
+
+        rejected.Add($"{text} ({label})");
     }
 
     public void ShowMainWindow()
@@ -92,7 +105,7 @@ public partial class App
     {
         if (_storageService == null) return;
 
-        var vm = new SettingsViewModel(_settings, _settingsService, _storageService);
+        var vm = new SettingsViewModel(_settings, _settingsService, _storageService, ApplyHotkeys);
         vm.HistoryCleared += (_, _) =>
         {
             if (MainWindow is MainWindow { DataContext: MainViewModel mainVm })

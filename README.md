@@ -70,6 +70,10 @@ Once it's in place, run it - no installer required. The app will appear in your 
 | `Ctrl+Alt+V` | Open Quick Pick       |
 | `Ctrl+Alt+C` | Open Quick Calculator |
 
+Both are defaults and can be changed under **Settings → Shortcuts**. Click a box and press
+the combination you want. Windows reserves some combinations for itself, `Win+V` among them,
+and those are rejected with a message rather than silently failing.
+
 Both popups close when you click away or press `Escape`.
 
 ---
@@ -80,7 +84,8 @@ Right-click the tray icon → **Settings** to configure:
 
 - **Max text entries** - how many text items to keep (default 1,000)
 - **Max image entries** - how many images to keep (default 200)
-- **Quick pick count** - number of entries shown in the Ctrl+Alt+V popup
+- **Shortcuts** - the key combination that opens each popup
+- **Quick pick count** - number of entries shown in the quick pick popup
 - **Launch on startup** - run automatically when you log into Windows
 - **Clear all history** - permanently wipe all stored entries
 
